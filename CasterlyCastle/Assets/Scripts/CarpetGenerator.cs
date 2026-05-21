@@ -7,6 +7,9 @@ using UnityEditor;
 
 public class CarpetGenerator : MonoBehaviour
 {
+    [Header("Behavior")]
+    public bool clearOnlyOldCarpets = true;
+
     [Header("Prefabs")]
     public List<GameObject> carpetPrefabs = new List<GameObject>();
 
@@ -36,6 +39,12 @@ public class CarpetGenerator : MonoBehaviour
     public void GenerateCarpets()
     {
         ClearCarpets();
+
+        if (clearOnlyOldCarpets)
+        {
+            Debug.Log("Old carpets cleared. New carpets generation disabled.");
+            return;
+        }
 
         if (carpetPrefabs == null || carpetPrefabs.Count == 0)
         {
