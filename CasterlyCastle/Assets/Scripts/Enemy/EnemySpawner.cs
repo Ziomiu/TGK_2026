@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 public class EnemySpawner : MonoBehaviour
 {
@@ -8,13 +9,17 @@ public class EnemySpawner : MonoBehaviour
     [SerializeField] private GameObject enemyPrefab;
     [SerializeField] private int enemyCount = 20;
 
-    [Header("Target")]
-    [SerializeField] private Transform targetPoint;
+    [Header("Targets")]
+    [SerializeField] private Transform intermediateTarget;
+    [SerializeField] private Transform defaultTarget;
     [SerializeField] private Transform player;
 
     [Header("Spawn Area")]
     [SerializeField] private Vector3 areaCenter = new Vector3(0f, 0.5f, 15f);
     [SerializeField] private Vector3 areaSize = new Vector3(20f, 1f, 10f);
+
+    [Header("NavMesh")]
+    [SerializeField] private float navMeshSearchRadius = 3f;
 
     [Header("Spacing")]
     [SerializeField] private float minDistanceBetweenEnemies = 2f;
@@ -40,24 +45,30 @@ public class EnemySpawner : MonoBehaviour
 
             for (int attempt = 0; attempt < maxPlacementAttemptsPerEnemy; attempt++)
             {
-                Vector3 pos = GetRandomPositionInArea();
+                if (!TryGetRandomPositionOnNavMesh(out Vector3 pos))
+                    continue;
 
-                if (IsFarEnough(pos))
-                {
-                    GameObject enemy = Instantiate(enemyPrefab, pos, Quaternion.identity);
+                if (!IsFarEnough(pos))
+                    continue;
 
-                    SetupEnemy(enemy);
+                GameObject enemy = Instantiate(
+                    enemyPrefab,
+                    pos,
+                    Quaternion.identity
+                );
 
-                    usedPositions.Add(pos);
-                    spawned++;
-                    placed = true;
-                    break;
-                }
+                SetupEnemy(enemy);
+
+                usedPositions.Add(pos);
+                spawned++;
+                placed = true;
+
+                break;
             }
 
             if (!placed)
             {
-                Debug.LogWarning("Could not find valid position for enemy.");
+                Debug.LogWarning("Could not find valid NavMesh position for enemy.");
             }
 
             yield return new WaitForSeconds(spawnDelay);
@@ -72,26 +83,48 @@ public class EnemySpawner : MonoBehaviour
 
         if (movement != null)
         {
-            movement.defaultTarget = targetPoint;
-            movement.player = player;          
-
+            movement.intermediateTarget = intermediateTarget;
+            movement.defaultTarget = defaultTarget;
+            movement.player = player;
         }
+    }
+
+    private bool TryGetRandomPositionOnNavMesh(out Vector3 result)
+    {
+        Vector3 randomPosition = GetRandomPositionInArea();
+
+        if (NavMesh.SamplePosition(
+            randomPosition,
+            out NavMeshHit hit,
+            navMeshSearchRadius,
+            NavMesh.AllAreas))
+        {
+            result = hit.position;
+            return true;
+        }
+
+        result = Vector3.zero;
+        return false;
     }
 
     private Vector3 GetRandomPositionInArea()
     {
-        float x = Random.Range(areaCenter.x - areaSize.x * 0.5f,
-                               areaCenter.x + areaSize.x * 0.5f);
+        float x = Random.Range(
+            areaCenter.x - areaSize.x * 0.5f,
+            areaCenter.x + areaSize.x * 0.5f
+        );
 
-        float z = Random.Range(areaCenter.z - areaSize.z * 0.5f,
-                               areaCenter.z + areaSize.z * 0.5f);
+        float z = Random.Range(
+            areaCenter.z - areaSize.z * 0.5f,
+            areaCenter.z + areaSize.z * 0.5f
+        );
 
         return new Vector3(x, areaCenter.y, z);
     }
 
     private bool IsFarEnough(Vector3 candidate)
     {
-        foreach (var pos in usedPositions)
+        foreach (Vector3 pos in usedPositions)
         {
             if (Vector3.Distance(candidate, pos) < minDistanceBetweenEnemies)
                 return false;

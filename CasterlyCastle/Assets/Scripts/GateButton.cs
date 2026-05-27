@@ -50,6 +50,8 @@ public class GateButton : MonoBehaviour
                 gate.OpenGate();
             }
 
+            EnemyMovement.gateOpened = true;
+
             if (buttonVisual != null)
             {
                 StartCoroutine(PressButtonAnimation());
@@ -85,7 +87,8 @@ public class GateButton : MonoBehaviour
 
     private System.Collections.IEnumerator PressButtonAnimation()
     {
-        Vector3 pressedPosition = buttonStartPosition - transform.forward * pressDepth;
+        Vector3 pressedPosition =
+            buttonStartPosition - transform.forward * pressDepth;
 
         buttonVisual.localPosition = pressedPosition;
 
