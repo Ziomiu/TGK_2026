@@ -7,13 +7,16 @@ public class PlayerMovement : MonoBehaviour
     public float jumpForce = 5f;
     public float gravity = -9.81f;
 
+    [Header("Footsteps")]
+    public AudioSource audioSource;
+    public AudioClip footstepSound;
+
     private CharacterController controller;
     private Vector3 velocity;
 
     private PlayerControls controls;
     private Vector2 moveInput;
     private Animator animator;
-
 
     void Awake()
     {
@@ -40,6 +43,13 @@ public class PlayerMovement : MonoBehaviour
         controller = GetComponent<CharacterController>();
         animator = GetComponentInChildren<Animator>();
 
+        // Configure the AudioSource
+        if (audioSource != null && footstepSound != null)
+        {
+            audioSource.clip = footstepSound;
+            audioSource.loop = true;
+            audioSource.playOnAwake = false;
+        }
     }
 
     void Update()
@@ -49,10 +59,12 @@ public class PlayerMovement : MonoBehaviour
         controller.Move(move * speed * Time.deltaTime);
 
         velocity.y += gravity * Time.deltaTime;
-
         controller.Move(velocity * Time.deltaTime);
+
         float currentSpeed = move.magnitude;
         animator.SetFloat("Speed", currentSpeed);
+
+        HandleFootsteps(currentSpeed);
     }
 
     void Jump()
@@ -60,6 +72,29 @@ public class PlayerMovement : MonoBehaviour
         if (controller.isGrounded)
         {
             velocity.y = jumpForce;
+        }
+    }
+
+    void HandleFootsteps(float currentSpeed)
+    {
+        if (audioSource == null || footstepSound == null)
+            return;
+
+        bool isMoving = currentSpeed > 0.1f && controller.isGrounded;
+
+        if (isMoving)
+        {
+            if (!audioSource.isPlaying)
+            {
+                audioSource.Play();
+            }
+        }
+        else
+        {
+            if (audioSource.isPlaying)
+            {
+                audioSource.Stop();
+            }
         }
     }
 }
