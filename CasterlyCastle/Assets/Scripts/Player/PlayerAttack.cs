@@ -19,6 +19,10 @@ public class PlayerAttack : MonoBehaviour
 
     private float nextFireTime;
 
+    [Header("Audio")]
+    public AudioSource audioSource;
+    public AudioClip attackSound;
+
     private PlayerControls controls;
 
     void Awake()
@@ -45,6 +49,8 @@ public class PlayerAttack : MonoBehaviour
     private void OnAttack(InputAction.CallbackContext context)
     {
         animator.SetTrigger("Attack");
+
+        PlayAttackSound();
     }
 
     public void DealDamage()
@@ -66,6 +72,13 @@ public class PlayerAttack : MonoBehaviour
         }
     }
 
+    public void PlayAttackSound()
+    {
+        if (audioSource != null && attackSound != null)
+        {
+            audioSource.PlayOneShot(attackSound);
+        }
+    }
 
     private void OnShoot(InputAction.CallbackContext context)
     {
@@ -78,33 +91,42 @@ public class PlayerAttack : MonoBehaviour
     }
 
     private void ShootFireball()
-{
-    GameObject fireball = Instantiate(
-        fireballPrefab,
-        firePoint.position,
-        Quaternion.identity
-    );
+    {
+        GameObject fireball = Instantiate(
+            fireballPrefab,
+            firePoint.position,
+            Quaternion.identity
+        );
 
-    Fireball fireballScript =
-        fireball.GetComponent<Fireball>();
+        Fireball fireballScript =
+            fireball.GetComponent<Fireball>();
 
-    Vector3 mousePosition =
-        Mouse.current.position.ReadValue();
+        Vector3 mousePosition =
+            Mouse.current.position.ReadValue();
 
-    mousePosition.z = 10f;
+        mousePosition.z = 10f;
 
-    mousePosition =
-        Camera.main.ScreenToWorldPoint(mousePosition);
+        mousePosition =
+            Camera.main.ScreenToWorldPoint(mousePosition);
 
-    Vector3 direction =
-        (mousePosition - firePoint.position).normalized;
+        Vector3 direction =
+            (mousePosition - firePoint.position).normalized;
 
-    fireballScript.Initialize(direction);
+        fireballScript.Initialize(direction);
 
-    float angle =
-        Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+        float angle =
+            Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
 
-    fireball.transform.rotation =
-        Quaternion.Euler(0, 0, angle);
-}
+        fireball.transform.rotation =
+            Quaternion.Euler(0, 0, angle);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        if (attackPoint == null)
+            return;
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(attackPoint.position, range);
+    }
 }
