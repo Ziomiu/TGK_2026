@@ -35,6 +35,7 @@ public class GameManager : MonoBehaviour
         victoryPanel.SetActive(true);
         Cursor.lockState = CursorLockMode.Confined;
         Cursor.visible = true;
+        controls.Player.Disable();
         Time.timeScale = 0f;
     }
 

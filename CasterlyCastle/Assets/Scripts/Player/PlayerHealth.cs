@@ -65,7 +65,7 @@ public class PlayerHealth : MonoBehaviour
         if (IsDead) return;
         IsDead = true;
 
-        FindObjectOfType<GameManager>().LoseGame();
+        Object.FindFirstObjectByType<GameManager>().LoseGame();
         Debug.Log("[PlayerHealth] Player died.");
     }
 }

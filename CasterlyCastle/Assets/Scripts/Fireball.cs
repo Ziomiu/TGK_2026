@@ -8,7 +8,6 @@ public class Fireball : MonoBehaviour
     public GameObject impactEffect;
 
     private Rigidbody rb;
-
     private Vector3 moveDirection;
 
     public void Initialize(Vector3 direction)
@@ -19,31 +18,33 @@ public class Fireball : MonoBehaviour
     void Start()
     {
         rb = GetComponent<Rigidbody>();
-
         rb.linearVelocity = moveDirection * speed;
 
         Destroy(gameObject, lifeTime);
     }
 
     private void OnTriggerEnter(Collider other)
-{
-    if (other.gameObject.layer ==
-        LayerMask.NameToLayer("Enemy"))
     {
-        Enemy enemy = other.GetComponent<Enemy>();
-
-        if (enemy != null)
+        // 1. Check if the object we hit is on the "Enemy" layer
+        if (other.gameObject.layer == LayerMask.NameToLayer("Enemy"))
         {
-            enemy.TakeDamage(damage);
+            Enemy enemy = other.GetComponent<Enemy>();
+            if (enemy != null)
+            {
+                enemy.TakeDamage(damage);
+            }
         }
 
-        Instantiate(
-            impactEffect,
-            transform.position,
-            Quaternion.identity
-        );
+        // 2. This code now runs for EVERYTHING the fireball hits
+        if (impactEffect != null)
+        {
+            Instantiate(
+                impactEffect,
+                transform.position,
+                Quaternion.identity
+            );
+        }
 
         Destroy(gameObject);
     }
-}
 }

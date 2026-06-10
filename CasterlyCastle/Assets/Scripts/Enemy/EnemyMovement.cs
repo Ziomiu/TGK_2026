@@ -20,20 +20,25 @@ public class EnemyMovement : MonoBehaviour
     [SerializeField] private float movementThreshold = 0.1f;
 
     [Header("Target Movement")]
-    [SerializeField] private float targetStopDistance = 2.5f;
-    [SerializeField] private float navMeshSearchRadius = 2f;
+    [SerializeField] private float targetStopDistance = 2f;
     [SerializeField] private float intermediateReachDistance = 1.5f;
 
     [Header("Detection")]
     [SerializeField] private float detectionRange = 10f;
-    [SerializeField] private float attackRange = 2f;
+    [SerializeField] private float attackRange = 2.5f;
     [SerializeField] private float attackCooldown = 1.5f;
+
+    [Header("Audio")]
+    public AudioSource audioSource;
+    public AudioClip footstepSound;
 
     public enum EnemyState { Default, Chase, Attack }
     private EnemyState currentState = EnemyState.Default;
 
     private bool reachedIntermediateTarget = false;
     private float lastAttackTime = -Mathf.Infinity;
+
+    private Transform currentCombatTarget;
 
     void Awake()
     {
@@ -42,6 +47,14 @@ public class EnemyMovement : MonoBehaviour
         enemy = GetComponent<Enemy>();
 
         agent.updateRotation = false;
+
+        // Setup footstep audio
+        if (audioSource != null && footstepSound != null)
+        {
+            audioSource.clip = footstepSound;
+            audioSource.loop = true;
+            audioSource.playOnAwake = false;
+        }
     }
 
     void Update()
@@ -54,6 +67,7 @@ public class EnemyMovement : MonoBehaviour
 
         HandleRotation();
         HandleAnimation();
+        HandleFootsteps();
     }
 
     private void UpdateState()
@@ -62,23 +76,63 @@ public class EnemyMovement : MonoBehaviour
             ? Vector3.Distance(transform.position, player.position)
             : Mathf.Infinity;
 
+        Transform envTarget = GetCurrentEnvironmentalTarget();
+
+        if (distToPlayer <= detectionRange)
+        {
+            currentCombatTarget = player;
+        }
+        else
+        {
+            currentCombatTarget = envTarget;
+        }
+
+        float distToCurrentTarget = Mathf.Infinity;
+
+        if (currentCombatTarget != null)
+        {
+            if (currentCombatTarget == player)
+                distToCurrentTarget = distToPlayer;
+            else
+                distToCurrentTarget = (agent.hasPath && !agent.pathPending)
+                    ? agent.remainingDistance
+                    : Vector3.Distance(transform.position, currentCombatTarget.position);
+        }
+
         switch (currentState)
         {
             case EnemyState.Default:
-                if (distToPlayer <= detectionRange)
+                if (currentCombatTarget == player)
+                {
                     TransitionTo(EnemyState.Chase);
+                }
+                else if (currentCombatTarget != null &&
+                         distToCurrentTarget <= attackRange &&
+                         HasHealth(currentCombatTarget))
+                {
+                    TransitionTo(EnemyState.Attack);
+                }
                 break;
 
             case EnemyState.Chase:
-                if (distToPlayer > detectionRange)
+                if (currentCombatTarget != player)
+                {
                     TransitionTo(EnemyState.Default);
+                }
                 else if (distToPlayer <= attackRange)
+                {
                     TransitionTo(EnemyState.Attack);
+                }
                 break;
 
             case EnemyState.Attack:
-                if (distToPlayer > attackRange)
-                    TransitionTo(EnemyState.Chase);
+                if (distToCurrentTarget > attackRange || currentCombatTarget == null)
+                {
+                    if (currentCombatTarget == player)
+                        TransitionTo(EnemyState.Chase);
+                    else
+                        TransitionTo(EnemyState.Default);
+                }
                 break;
         }
     }
@@ -92,39 +146,35 @@ public class EnemyMovement : MonoBehaviour
                 break;
 
             case EnemyState.Chase:
-                if (player != null)
-                    agent.SetDestination(player.position);
+                agent.stoppingDistance = 0f;
+                agent.SetDestination(player.position);
                 break;
 
             case EnemyState.Attack:
                 agent.ResetPath();
 
-                FaceTarget(player);
+                if (currentCombatTarget != null)
+                    FaceTarget(currentCombatTarget);
 
                 if (Time.time >= lastAttackTime + attackCooldown)
                 {
                     lastAttackTime = Time.time;
-                    animator?.SetTrigger("Attack");
-                }
 
+                    animator.ResetTrigger("Attack");
+                    animator.SetTrigger("Attack");
+                }
                 break;
         }
     }
 
     private void HandleDefaultMovement()
     {
-        if (!reachedIntermediateTarget &&
-            intermediateTarget != null)
+        if (!reachedIntermediateTarget && intermediateTarget != null)
         {
-            agent.SetDestination(
-                intermediateTarget.position
-            );
+            agent.stoppingDistance = 0f;
+            agent.SetDestination(intermediateTarget.position);
 
-            float dist = GetFlatDistance(
-                transform.position,
-                intermediateTarget.position
-            );
-
+            float dist = GetFlatDistance(transform.position, intermediateTarget.position);
             if (dist <= intermediateReachDistance)
                 reachedIntermediateTarget = true;
 
@@ -143,142 +193,125 @@ public class EnemyMovement : MonoBehaviour
 
         if (defaultTarget != null)
         {
-            MoveNearTarget(
-                defaultTarget,
-                targetStopDistance
-            );
+            agent.stoppingDistance = targetStopDistance;
+            agent.SetDestination(defaultTarget.position);
         }
     }
 
-    private void MoveNearTarget(
-        Transform target,
-        float stopDistance)
+    private Transform GetCurrentEnvironmentalTarget()
     {
-        Vector3 direction =
-            transform.position -
-            target.position;
+        if (!reachedIntermediateTarget && intermediateTarget != null)
+            return intermediateTarget;
 
-        direction.y = 0f;
+        if (defaultTarget != null)
+            return defaultTarget;
 
-        if (direction.sqrMagnitude < 0.01f)
-            direction = -transform.forward;
-
-        direction.Normalize();
-
-        Vector3 desiredPoint =
-            target.position +
-            direction * stopDistance;
-
-        if (NavMesh.SamplePosition(
-            desiredPoint,
-            out NavMeshHit hit,
-            navMeshSearchRadius,
-            NavMesh.AllAreas))
-        {
-            agent.SetDestination(
-                hit.position
-            );
-        }
+        return null;
     }
 
-    private float GetFlatDistance(
-        Vector3 a,
-        Vector3 b)
+    private bool HasHealth(Transform target)
     {
-        a.y = 0f;
-        b.y = 0f;
-
-        return Vector3.Distance(a, b);
-    }
-
-    private void TransitionTo(
-        EnemyState newState)
-    {
-        currentState = newState;
+        if (target == player) return true;
+        return target.GetComponent<TargetHealth>() != null;
     }
 
     public void OnAttackHit()
     {
-        if (player == null)
+        if (currentCombatTarget == null)
             return;
 
-        float dist =
-            GetFlatDistance(
-                transform.position,
-                player.position
-            );
+        float dist = GetFlatDistance(transform.position, currentCombatTarget.position);
 
         if (dist <= attackRange)
         {
-            PlayerHealth playerHealth =
-                player.GetComponent<PlayerHealth>();
-
-            playerHealth?.TakeDamage(
-                enemy.attackDamage
-            );
+            if (currentCombatTarget == player)
+            {
+                PlayerHealth playerHealth = player.GetComponent<PlayerHealth>();
+                playerHealth?.TakeDamage(enemy.attackDamage);
+            }
+            else
+            {
+                TargetHealth targetHealth = currentCombatTarget.GetComponent<TargetHealth>();
+                if (targetHealth != null)
+                {
+                    targetHealth.health -= enemy.attackDamage;
+                }
+            }
         }
+    }
+
+    private float GetFlatDistance(Vector3 a, Vector3 b)
+    {
+        a.y = 0f; b.y = 0f;
+        return Vector3.Distance(a, b);
+    }
+
+    private void TransitionTo(EnemyState newState)
+    {
+        currentState = newState;
     }
 
     private void HandleRotation()
     {
-        Vector3 direction =
-            currentState ==
-            EnemyState.Attack &&
-            player != null
-            ? player.position -
-              transform.position
+        Vector3 direction = currentState == EnemyState.Attack && currentCombatTarget != null
+            ? currentCombatTarget.position - transform.position
             : agent.velocity;
 
         if (direction.magnitude > 0.1f)
         {
             direction.y = 0f;
 
-            transform.rotation =
-                Quaternion.Slerp(
-                    transform.rotation,
-                    Quaternion.LookRotation(direction),
-                    rotationSpeed *
-                    Time.deltaTime
-                );
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                Quaternion.LookRotation(direction),
+                rotationSpeed * Time.deltaTime
+            );
         }
     }
 
-    private void FaceTarget(
-        Transform t)
+    private void FaceTarget(Transform t)
     {
-        if (t == null)
-            return;
+        if (t == null) return;
 
-        Vector3 dir =
-            t.position -
-            transform.position;
-
+        Vector3 dir = t.position - transform.position;
         dir.y = 0f;
 
         if (dir != Vector3.zero)
         {
-            transform.rotation =
-                Quaternion.Slerp(
-                    transform.rotation,
-                    Quaternion.LookRotation(dir),
-                    rotationSpeed *
-                    Time.deltaTime
-                );
+            transform.rotation = Quaternion.Slerp(
+                transform.rotation,
+                Quaternion.LookRotation(dir),
+                rotationSpeed * Time.deltaTime
+            );
         }
     }
 
     private void HandleAnimation()
     {
-        if (animator == null)
+        if (animator == null) return;
+
+        float speed = agent.velocity.magnitude;
+        animator.SetBool("isMoving", speed > movementThreshold);
+    }
+
+    private void HandleFootsteps()
+    {
+        if (audioSource == null || footstepSound == null)
             return;
 
-        float speed =
-            agent.velocity.magnitude;
+        bool isMoving =
+            agent.velocity.magnitude > movementThreshold &&
+            !agent.isStopped;
 
-        animator.SetBool(
-            "isMoving",
-            speed >
-            movementThreshold
-        );
+        if (isMoving)
+        {
+            if (!audioSource.isPlaying)
+                audioSource.Play();
+        }
+        else
+        {
+            if (audioSource.isPlaying)
+                audioSource.Stop();
+        }
     }
 }
