@@ -11,6 +11,8 @@ public class EnemyMovement : MonoBehaviour
     [Header("Progress")]
     public static bool gateOpened = false;
 
+    private bool passedGate = false;
+
     private NavMeshAgent agent;
     private Animator animator;
     private Enemy enemy;
@@ -54,6 +56,11 @@ public class EnemyMovement : MonoBehaviour
 
         HandleRotation();
         HandleAnimation();
+    }
+
+    public void MarkGatePassed()
+    {
+        passedGate = true;
     }
 
     private void UpdateState()
@@ -113,30 +120,30 @@ public class EnemyMovement : MonoBehaviour
 
     private void HandleDefaultMovement()
     {
-        if (!reachedIntermediateTarget &&
-            intermediateTarget != null)
+        if (!passedGate && !gateOpened)
         {
-            agent.SetDestination(
-                intermediateTarget.position
-            );
+            if (!reachedIntermediateTarget &&
+                intermediateTarget != null)
+            {
+                agent.SetDestination(intermediateTarget.position);
 
-            float dist = GetFlatDistance(
-                transform.position,
-                intermediateTarget.position
-            );
+                float dist = GetFlatDistance(
+                    transform.position,
+                    intermediateTarget.position
+                );
 
-            if (dist <= intermediateReachDistance)
-                reachedIntermediateTarget = true;
+                if (dist <= intermediateReachDistance)
+                {
+                    reachedIntermediateTarget = true;
+                }
 
-            return;
-        }
+                return;
+            }
 
-        if (!gateOpened)
-        {
             agent.ResetPath();
 
-            if (defaultTarget != null)
-                FaceTarget(defaultTarget);
+            if (intermediateTarget != null)
+                FaceTarget(intermediateTarget);
 
             return;
         }
@@ -175,9 +182,7 @@ public class EnemyMovement : MonoBehaviour
             navMeshSearchRadius,
             NavMesh.AllAreas))
         {
-            agent.SetDestination(
-                hit.position
-            );
+            agent.SetDestination(hit.position);
         }
     }
 
