@@ -22,7 +22,7 @@ public class PlayerHealth : MonoBehaviour
     {
         currentHealth = maxHealth;
         IsDead        = false;
-        healthText.text = currentHealth.ToString();
+        healthText.text = $"Player HP: {currentHealth}";
 
     }
 
@@ -37,7 +37,7 @@ public class PlayerHealth : MonoBehaviour
         int finalDamage = dmg;
 
         currentHealth = Mathf.Max(currentHealth - finalDamage, 0);
-        healthText.text = currentHealth.ToString();
+        healthText.text = $"Player HP: {currentHealth}";
 
         Debug.Log($"[PlayerHealth] Took {finalDamage} dmg → {currentHealth}/{maxHealth}");
 
@@ -51,7 +51,7 @@ public class PlayerHealth : MonoBehaviour
         if (amount <= 0) return;
 
         currentHealth = Mathf.Min(currentHealth + amount, maxHealth);
-        healthText.text = currentHealth.ToString();
+        healthText.text = $"Player HP: {currentHealth}";
 
 
         Debug.Log($"[PlayerHealth] Healed {amount} → {currentHealth}/{maxHealth}");
