@@ -50570,7 +50570,7 @@ GameObject:
   - component: {fileID: 32555671}
   - component: {fileID: 32555670}
   - component: {fileID: 32555669}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: AttackPoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -225679,7 +225679,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 311589703}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GateFallHinge
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -243914,7 +243914,7 @@ GameObject:
   - component: {fileID: 328876610}
   - component: {fileID: 328876609}
   - component: {fileID: 328876611}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: FallCrushZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -254625,7 +254625,7 @@ GameObject:
   - component: {fileID: 332306359}
   - component: {fileID: 332306360}
   - component: {fileID: 332306361}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: CloseCrushZone
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -413908,7 +413908,7 @@ GameObject:
   - component: {fileID: 489679853}
   - component: {fileID: 489679852}
   - component: {fileID: 489679851}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GatePassedTrigger
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -572038,7 +572038,7 @@ GameObject:
   - component: {fileID: 663323656}
   - component: {fileID: 663323655}
   - component: {fileID: 663323654}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: GateTarget
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1189589,7 +1189589,7 @@ GameObject:
   - component: {fileID: 1292113969}
   - component: {fileID: 1292113968}
   - component: {fileID: 1292113967}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: LightBlocker
   m_TagString: Untagged
   m_Icon: {fileID: 0}

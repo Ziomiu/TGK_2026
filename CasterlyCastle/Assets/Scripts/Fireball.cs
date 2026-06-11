@@ -10,6 +10,8 @@ public class Fireball : MonoBehaviour
     private Rigidbody rb;
     private Vector3 moveDirection;
 
+    private int ignoreProjectilesLayer;
+
     public void Initialize(Vector3 direction)
     {
         moveDirection = direction.normalized;
@@ -17,6 +19,8 @@ public class Fireball : MonoBehaviour
 
     void Start()
     {
+        ignoreProjectilesLayer = LayerMask.NameToLayer("IgnoreProjectiles");
+
         rb = GetComponent<Rigidbody>();
         rb.linearVelocity = moveDirection * speed;
 
@@ -25,6 +29,13 @@ public class Fireball : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        // 0. Ignore technical gameplay objects
+        if (other.gameObject.layer ==
+            LayerMask.NameToLayer("IgnoreProjectiles"))
+        {
+            return;
+        }
+
         // 1. Check if the object we hit is on the "Enemy" layer
         if (other.gameObject.layer == LayerMask.NameToLayer("Enemy"))
         {
