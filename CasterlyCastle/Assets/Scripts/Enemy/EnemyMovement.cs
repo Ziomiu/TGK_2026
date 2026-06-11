@@ -83,10 +83,18 @@ public class EnemyMovement : MonoBehaviour
 
         Transform envTarget = GetCurrentEnvironmentalTarget();
 
-        if (distToPlayer <= detectionRange)
-            currentCombatTarget = player;
-        else
+        if (!passedGate && !gateOpened)
+        {
             currentCombatTarget = envTarget;
+        }
+        else if (distToPlayer <= detectionRange)
+        {
+            currentCombatTarget = player;
+        }
+        else
+        {
+            currentCombatTarget = envTarget;
+        }
 
         float distToCurrentTarget = Mathf.Infinity;
 
@@ -208,6 +216,12 @@ public class EnemyMovement : MonoBehaviour
 
     private Transform GetCurrentEnvironmentalTarget()
     {
+        if (gateOpened || passedGate)
+        {
+            if (defaultTarget != null)
+                return defaultTarget;
+        }
+
         if (!reachedIntermediateTarget && intermediateTarget != null)
             return intermediateTarget;
 
@@ -220,7 +234,8 @@ public class EnemyMovement : MonoBehaviour
     private bool HasHealth(Transform target)
     {
         if (target == player) return true;
-        return target.GetComponent<TargetHealth>() != null;
+        return target.GetComponent<TargetHealth>() != null ||
+            target.GetComponent<GateAttackTarget>() != null;
     }
 
     public void OnAttackHit()
@@ -242,11 +257,23 @@ public class EnemyMovement : MonoBehaviour
             }
             else
             {
+                GateAttackTarget gateAttackTarget =
+                    currentCombatTarget.GetComponent<GateAttackTarget>();
+
+                if (gateAttackTarget != null &&
+                    gateAttackTarget.gateHealth != null)
+                {
+                    gateAttackTarget.gateHealth.TakeDamage(enemy.attackDamage);
+                    return;
+                }
+
                 TargetHealth targetHealth =
                     currentCombatTarget.GetComponent<TargetHealth>();
 
                 if (targetHealth != null)
-                    targetHealth.health -= enemy.attackDamage;
+                {
+                    targetHealth.TakeDamage(enemy.attackDamage);
+                }
             }
         }
     }

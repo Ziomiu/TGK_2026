@@ -20,10 +20,7 @@ public class GateButton : MonoBehaviour
 
     void Start()
     {
-        if (pressEText != null)
-        {
-            pressEText.gameObject.SetActive(false);
-        }
+        HidePrompt();
 
         if (buttonVisual != null)
         {
@@ -33,6 +30,12 @@ public class GateButton : MonoBehaviour
 
     void Update()
     {
+        if (gate != null && gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
         if (playerNearby &&
             Keyboard.current != null &&
             Keyboard.current.eKey.wasPressedThisFrame)
@@ -55,15 +58,16 @@ public class GateButton : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        if (gate != null && gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
         if (other.CompareTag("Player"))
         {
             playerNearby = true;
-
-            if (pressEText != null)
-            {
-                pressEText.gameObject.SetActive(true);
-                UpdatePromptText();
-            }
+            ShowPrompt();
         }
     }
 
@@ -72,18 +76,35 @@ public class GateButton : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             playerNearby = false;
-
-            if (pressEText != null)
-            {
-                pressEText.gameObject.SetActive(false);
-            }
+            HidePrompt();
         }
+    }
+
+    private void ShowPrompt()
+    {
+        if (pressEText == null)
+            return;
+
+        if (gate != null && gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
+        pressEText.gameObject.SetActive(true);
+        UpdatePromptText();
     }
 
     private void UpdatePromptText()
     {
         if (pressEText == null || gate == null)
             return;
+
+        if (gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
 
         if (gate.IsOpen)
         {
@@ -92,6 +113,14 @@ public class GateButton : MonoBehaviour
         else
         {
             pressEText.text = "Press E to open the gate";
+        }
+    }
+
+    public void HidePrompt()
+    {
+        if (pressEText != null)
+        {
+            pressEText.gameObject.SetActive(false);
         }
     }
 

@@ -3,7 +3,14 @@ using System.Collections.Generic;
 
 public class GateCrusher : MonoBehaviour
 {
+    public enum DamageMode
+    {
+        Closing,
+        Falling
+    }
+
     public GateController gate;
+    public DamageMode damageMode;
 
     public int damage = 5;
     public float damageCooldown = 0.5f;
@@ -14,7 +21,12 @@ public class GateCrusher : MonoBehaviour
     private void OnTriggerStay(Collider other)
     {
         if (gate == null) return;
-        if (!gate.IsClosing) return;
+
+        if (damageMode == DamageMode.Closing && !gate.IsClosing)
+            return;
+
+        if (damageMode == DamageMode.Falling && !gate.IsFalling)
+            return;
 
         PlayerHealth playerHealth =
             other.GetComponentInParent<PlayerHealth>();
@@ -33,19 +45,13 @@ public class GateCrusher : MonoBehaviour
 
         if (lastDamageTime.ContainsKey(target) &&
             Time.time - lastDamageTime[target] < damageCooldown)
-        {
             return;
-        }
 
         lastDamageTime[target] = Time.time;
 
         if (playerHealth != null)
-        {
             playerHealth.TakeDamage(damage);
-        }
         else if (enemy != null)
-        {
             enemy.TakeDamage(damage);
-        }
     }
 }
