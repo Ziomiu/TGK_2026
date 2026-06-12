@@ -20,36 +20,46 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
     }
 
-    public void LoseGame()
-    {
-        losePanel.SetActive(true);
-        Cursor.lockState = CursorLockMode.Confined;
-        Cursor.visible = true;
-        controls.Player.Disable();
+   public void LoseGame()
+{
+    losePanel.SetActive(true);
 
-        Time.timeScale = 0f;
-    }
+    Cursor.lockState = CursorLockMode.Confined;
+    Cursor.visible = true;
 
-    public void WinGame()
-    {
-        victoryPanel.SetActive(true);
-        Cursor.lockState = CursorLockMode.Confined;
-        Cursor.visible = true;
-        controls.Player.Disable();
-        Time.timeScale = 0f;
-    }
+    controls.Player.Disable();
 
+    AudioListener.pause = true;
+    Time.timeScale = 0f;
+}
+
+public void WinGame()
+{
+    victoryPanel.SetActive(true);
+
+    Cursor.lockState = CursorLockMode.Confined;
+    Cursor.visible = true;
+
+    controls.Player.Disable();
+
+    AudioListener.pause = true;
+    Time.timeScale = 0f;
+}
     public void Replay()
-    {
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-    }
+{
+    AudioListener.pause = false;
+    Time.timeScale = 1f;
 
-    public void MainMenu()
-    {
-        Time.timeScale = 1f;
-        SceneManager.LoadScene("MainMenu");
-    }
+    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+}
+
+public void MainMenu()
+{
+    AudioListener.pause = false;
+    Time.timeScale = 1f;
+
+    SceneManager.LoadScene("MainMenu");
+}
 
     public void QuitGame()
     {
