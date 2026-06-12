@@ -1,12 +1,13 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class GateButton : MonoBehaviour
 {
     public GateController gate;
 
     [Header("UI")]
-    public GameObject pressEText;
+    public TextMeshProUGUI pressEText;
 
     [Header("Button Visual")]
     public Transform buttonVisual;
@@ -14,16 +15,12 @@ public class GateButton : MonoBehaviour
     public float pressDuration = 0.15f;
 
     private bool playerNearby = false;
-    private bool wasPressed = false;
 
     private Vector3 buttonStartPosition;
 
     void Start()
     {
-        if (pressEText != null)
-        {
-            pressEText.SetActive(false);
-        }
+        HidePrompt();
 
         if (buttonVisual != null)
         {
@@ -33,24 +30,24 @@ public class GateButton : MonoBehaviour
 
     void Update()
     {
+        if (gate != null && gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
         if (playerNearby &&
-            !wasPressed &&
             Keyboard.current != null &&
             Keyboard.current.eKey.wasPressedThisFrame)
         {
-            wasPressed = true;
-
-            if (pressEText != null)
-            {
-                pressEText.SetActive(false);
-            }
-
             if (gate != null)
             {
-                gate.OpenGate();
-            }
+                gate.ToggleGate();
 
-            EnemyMovement.gateOpened = true;
+                EnemyMovement.gateOpened = gate.IsOpen;
+
+                UpdatePromptText();
+            }
 
             if (buttonVisual != null)
             {
@@ -61,14 +58,16 @@ public class GateButton : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Player") && !wasPressed)
+        if (gate != null && gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
+        if (other.CompareTag("Player"))
         {
             playerNearby = true;
-
-            if (pressEText != null)
-            {
-                pressEText.SetActive(true);
-            }
+            ShowPrompt();
         }
     }
 
@@ -77,11 +76,51 @@ public class GateButton : MonoBehaviour
         if (other.CompareTag("Player"))
         {
             playerNearby = false;
+            HidePrompt();
+        }
+    }
 
-            if (pressEText != null)
-            {
-                pressEText.SetActive(false);
-            }
+    private void ShowPrompt()
+    {
+        if (pressEText == null)
+            return;
+
+        if (gate != null && gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
+        pressEText.gameObject.SetActive(true);
+        UpdatePromptText();
+    }
+
+    private void UpdatePromptText()
+    {
+        if (pressEText == null || gate == null)
+            return;
+
+        if (gate.IsDestroyed)
+        {
+            HidePrompt();
+            return;
+        }
+
+        if (gate.IsOpen)
+        {
+            pressEText.text = "Press E to close the gate";
+        }
+        else
+        {
+            pressEText.text = "Press E to open the gate";
+        }
+    }
+
+    public void HidePrompt()
+    {
+        if (pressEText != null)
+        {
+            pressEText.gameObject.SetActive(false);
         }
     }
 
