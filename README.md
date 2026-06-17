@@ -36,8 +36,6 @@ https://drive.google.com/drive/folders/1_6Rvltn4m3dOneSNTmJL30CcHkoD6hig?usp=sha
 
 ## 7. Zrzuty ekranu
 
-W tym miejscu należy umieścić zrzuty ekranu przedstawiające rozgrywkę oraz najważniejsze elementy gry.
-
 ![Zrzut ekranu 1](./img/scr1.png)
 
 ![Zrzut ekranu 2](./img/scr2.png)
